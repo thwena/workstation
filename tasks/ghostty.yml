@@ -1,0 +1,78 @@
+---
+- name: Gather installed package facts
+  ansible.builtin.package_facts:
+    manager: auto
+
+- name: Verify Ghostty package architecture is supported
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.architecture in applications_ghostty_architectures
+    fail_msg: >-
+      Ghostty packages are not configured for architecture
+      {{ ansible_facts.architecture }}.
+  when: "'ghostty' not in ansible_facts.packages"
+
+- name: Fetch Ghostty release metadata
+  ansible.builtin.uri:
+    url: "{{ applications_ghostty_release_api_url }}"
+    return_content: true
+    status_code: 200
+  register: ghostty_release
+  retries: 5
+  delay: 5
+  until: ghostty_release.status == 200
+  when: "'ghostty' not in ansible_facts.packages"
+
+- name: Select Ghostty package for this system
+  ansible.builtin.set_fact:
+    ghostty_release_assets: >-
+      {{ ghostty_release.json.assets
+         | selectattr('name', 'search', ghostty_asset_pattern)
+         | list }}
+  when: "'ghostty' not in ansible_facts.packages"
+  vars:
+    ghostty_asset_pattern: >-
+      _{{ applications_ghostty_architectures[ansible_facts.architecture] }}_{{ ansible_facts.distribution_release }}\.deb$
+
+- name: Verify a matching Ghostty package was found
+  ansible.builtin.assert:
+    that:
+      - ghostty_release_assets | length == 1
+    fail_msg: >-
+      Expected one Ghostty {{ applications_ghostty_release }} package for
+      {{ ansible_facts.distribution_release }} on {{ ansible_facts.architecture }}, found
+      {{ ghostty_release_assets | length }}.
+  when: "'ghostty' not in ansible_facts.packages"
+
+- name: Install Ghostty package
+  become: true
+  when: "'ghostty' not in ansible_facts.packages"
+  block:
+    - name: Create a temporary Ghostty package directory
+      ansible.builtin.tempfile:
+        state: directory
+      register: workstation_ghostty_temp
+
+    - name: Download Ghostty package
+      ansible.builtin.get_url:
+        url: "{{ ghostty_release_assets[0].browser_download_url }}"
+        dest: "{{ workstation_ghostty_temp.path }}/ghostty.deb"
+        checksum: "{{ ghostty_release_assets[0].digest }}"
+        owner: root
+        group: root
+        mode: "0644"
+      register: ghostty_download
+      retries: 5
+      delay: 10
+      until: ghostty_download is succeeded
+
+    - name: Install Ghostty package
+      ansible.builtin.apt:
+        deb: "{{ workstation_ghostty_temp.path }}/ghostty.deb"
+        state: present
+  always:
+    - name: Remove downloaded Ghostty package
+      ansible.builtin.file:
+        path: "{{ workstation_ghostty_temp.path }}"
+        state: absent
+      when: workstation_ghostty_temp.path is defined

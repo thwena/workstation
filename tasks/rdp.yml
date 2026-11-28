@@ -1,0 +1,32 @@
+---
+- name: Install xrdp and the Xorg backend
+  become: true
+  ansible.builtin.apt:
+    name: "{{ workstation_rdp_packages }}"
+    state: present
+    update_cache: true
+
+- name: Allow xrdp to read the system TLS certificate
+  become: true
+  ansible.builtin.user:
+    name: xrdp
+    groups: ssl-cert
+    append: true
+  notify: Restart xrdp
+
+- name: Configure the user's RDP desktop session
+  become: true
+  ansible.builtin.copy:
+    dest: "{{ workstation_home }}/.xsession"
+    content: |
+      #!/bin/sh
+      exec {{ workstation_rdp_session_command }}
+    owner: "{{ workstation_user }}"
+    mode: "0755"
+
+- name: Enable and start xrdp
+  become: true
+  ansible.builtin.systemd:
+    name: xrdp
+    enabled: true
+    state: started

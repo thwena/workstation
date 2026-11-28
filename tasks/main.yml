@@ -1,0 +1,149 @@
+---
+- name: Verify Debian 13 and an unprivileged desktop account
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.distribution == 'Debian'
+      - ansible_facts.distribution_major_version == '13'
+      - workstation_user != 'root'
+      - workstation_user | length > 0
+
+- name: Look up the desktop account
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ workstation_user }}"
+
+- name: Resolve the desktop home directory
+  ansible.builtin.set_fact:
+    workstation_home: "{{ ansible_facts.getent_passwd[workstation_user][4] }}"
+    workstation_wallpaper_url: >-
+      {{ ('file://' ~ ansible_facts.getent_passwd[workstation_user][4] ~
+          '/.local/share/wallpapers/workstation.jpg')
+         if workstation_config_dir and
+         (workstation_config_dir ~ '/wallpaper.jpg') is file else '' }}
+
+- name: Check the supplied profile path on the controller
+  ansible.builtin.assert:
+    that:
+      - workstation_config_dir.startswith('/')
+      - workstation_config_dir is directory
+  when: workstation_config_dir | length > 0
+
+- name: Install Debian desktop and CLI packages
+  become: true
+  ansible.builtin.apt:
+    name: "{{ ['task-kde-desktop', 'qdbus-qt6', 'firefox-esr', 'fontconfig'] + workstation_cli_packages + workstation_extra_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Set Vim as the default editor
+  become: true
+  ansible.builtin.command:
+    argv: [update-alternatives, --set, editor, /usr/bin/vim.basic]
+  when: not ansible_check_mode
+  register: workstation_editor
+  changed_when: workstation_editor.stdout | length > 0
+  environment:
+    LC_ALL: C
+
+- name: Configure the desktop account to use Fish
+  become: true
+  ansible.builtin.user:
+    name: "{{ workstation_user }}"
+    shell: /usr/bin/fish
+
+- name: Create desktop configuration directories
+  become: true
+  ansible.builtin.file:
+    path: "{{ workstation_home }}/{{ item }}"
+    state: directory
+    owner: "{{ workstation_user }}"
+    mode: "0755"
+  loop:
+    - .config
+    - .config/autostart
+    - .config/fish
+    - .config/ghostty
+    - .local
+    - .local/bin
+    - .local/share
+    - .local/share/workstation
+    - .local/share/wallpapers
+    - .local/share/fonts
+    - .vim
+    - .vim/colors
+
+- name: Install workstation configuration files
+  become: true
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ workstation_home }}/{{ item.dest }}"
+    owner: "{{ workstation_user }}"
+    mode: "{{ item.mode | default('0644') }}"
+    backup: true
+  loop:
+    - {src: vimrc, dest: .vimrc}
+    - {src: thwena.vim, dest: .vim/colors/thwena.vim}
+    - {src: config.fish, dest: .config/fish/config.fish}
+    - {src: apply-plasma-layout, dest: .local/bin/apply-plasma-layout, mode: "0755"}
+
+- name: Install the optional profile wallpaper
+  become: true
+  ansible.builtin.copy:
+    src: "{{ workstation_config_dir }}/wallpaper.jpg"
+    dest: "{{ workstation_home }}/.local/share/wallpapers/workstation.jpg"
+    owner: "{{ workstation_user }}"
+    mode: "0644"
+  when: workstation_wallpaper_url | length > 0
+
+- name: Install optional profile fonts
+  become: true
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ workstation_home }}/.local/share/fonts/"
+    owner: "{{ workstation_user }}"
+    mode: "0644"
+  loop: >-
+    {{ query('ansible.builtin.fileglob', workstation_config_dir ~ '/fonts/*.ttf',
+             workstation_config_dir ~ '/fonts/*.otf') if workstation_config_dir else [] }}
+
+- name: Install KDE layout and Ghostty configuration
+  become: true
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ workstation_home }}/{{ item.dest }}"
+    owner: "{{ workstation_user }}"
+    mode: "0644"
+    backup: true
+  loop:
+    - {src: plasma-layout.js.j2, dest: .local/share/workstation/plasma-layout.js}
+    - {src: workstation-layout.desktop.j2, dest: .config/autostart/workstation-layout.desktop}
+    - {src: ghostty.conf.j2, dest: .config/ghostty/config}
+
+- name: Set the Plasma color scheme and accent
+  become: true
+  become_user: "{{ workstation_user }}"
+  environment:
+    HOME: "{{ workstation_home }}"
+    XDG_CONFIG_HOME: "{{ workstation_home }}/.config"
+  ansible.builtin.shell: |
+    current=$(kreadconfig6 --file kdeglobals --group General --key {{ item.key | quote }})
+    if [ "$current" != {{ item.value | quote }} ]; then
+      kwriteconfig6 --file kdeglobals --group General --key {{ item.key | quote }} {{ item.value | quote }} && echo changed
+    fi
+  register: workstation_kde_setting
+  changed_when: workstation_kde_setting.stdout == 'changed'
+  loop:
+    - {key: ColorScheme, value: BreezeDark}
+    - {key: AccentColor, value: "147,0,240"}
+    - {key: accentColorFromWallpaper, value: "false"}
+
+- name: Configure optional Plasma RDP
+  ansible.builtin.include_tasks: rdp.yml
+  when: workstation_enable_rdp | bool
+
+- name: Install optional Ghostty package
+  ansible.builtin.include_tasks: ghostty.yml
+  when:
+    - workstation_enable_ghostty | bool
+    - not ansible_check_mode

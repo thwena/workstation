@@ -1,0 +1,24 @@
+# Managed by Ansible
+
+{% if workstation_terminal_font %}
+font-family = {{ workstation_terminal_font }}
+{% endif %}
+font-size = {{ applications_terminal_profile.font_size }}
+
+cursor-style = block
+cursor-style-blink = false
+
+background-opacity = {{ applications_terminal_profile.opacity }}
+
+window-padding-x = {{ applications_terminal_profile.padding }}
+window-padding-y = {{ applications_terminal_profile.padding }}
+
+background = {{ applications_terminal_profile.background }}
+foreground = {{ applications_terminal_profile.foreground }}
+
+{% for color in applications_terminal_profile.ansi %}
+palette = {{ loop.index0 }}={{ color }}
+{% endfor %}
+{% for color in applications_terminal_profile.brights %}
+palette = {{ loop.index0 + 8 }}={{ color }}
+{% endfor %}

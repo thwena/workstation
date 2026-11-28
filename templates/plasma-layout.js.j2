@@ -1,0 +1,38 @@
+const wallpaperUrl = {{ workstation_wallpaper_url | to_json }};
+const browserLauncher = "{{ kde_panel_browser_launcher }}";
+const clockUse24Hour = {{ kde_clock_use_24_hour | bool | ternary('2', '1') }};
+
+if (wallpaperUrl) desktops().forEach((desktop) => {
+  desktop.wallpaperPlugin = "org.kde.image";
+  desktop.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+  desktop.writeConfig("Image", wallpaperUrl);
+  desktop.reloadConfig();
+});
+
+panels().forEach((panel) => {
+  panel.location = "{{ kde_panel_location }}";
+
+  panel.widgets().forEach((widget) => {
+    if (widget.type === "org.kde.plasma.digitalclock") {
+      widget.currentConfigGroup = ["Appearance"];
+      widget.writeConfig("use24hFormat", clockUse24Hour);
+      widget.reloadConfig();
+      return;
+    }
+
+    if (widget.type !== "org.kde.plasma.icontasks") {
+      return;
+    }
+
+    widget.currentConfigGroup = ["General"];
+    let launchers = widget.readConfig("launchers", []);
+    if (!Array.isArray(launchers)) {
+      launchers = String(launchers).split(",");
+    }
+
+    launchers = launchers.filter((launcher) => launcher && launcher !== browserLauncher);
+    launchers.unshift(browserLauncher);
+    widget.writeConfig("launchers", launchers);
+    widget.reloadConfig();
+  });
+});

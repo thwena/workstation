@@ -1,0 +1,6 @@
+---
+- name: Configure this Debian workstation
+  hosts: localhost
+  connection: local
+  roles:
+    - role: "{{ playbook_dir }}"
