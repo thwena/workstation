@@ -23,6 +23,11 @@ on the Ansible controller. Ghostty config is installed with the shared palette.
 Set `workstation_enable_ghostty=true` to install the same third-party Debian
 package used by the original workstation playbook.
 
+Plasma NetworkManager includes OpenVPN and native WireGuard support. Set
+`workstation_enable_l2tp=true` for L2TP/IPsec support or
+`workstation_enable_wireguard_tools=true` for the WireGuard CLI.
+Import VPN profiles locally after deployment.
+
 ## Homelab controller
 
 Add this repo as a Git role in your current Ansible role requirements, pin its
