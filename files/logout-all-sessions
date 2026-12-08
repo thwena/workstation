@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Run with sudo: $0 [username]" >&2
+    exit 1
+fi
+
+if [ "$#" -gt 1 ]; then
+    echo "Usage: $0 [username]" >&2
+    exit 1
+fi
+
+target=${1:-${SUDO_USER:-}}
+if [ -z "$target" ]; then
+    echo "Specify the username whose sessions should be terminated." >&2
+    exit 1
+fi
+
+if ! target_uid=$(id -u -- "$target"); then
+    exit 1
+fi
+if [ "$target_uid" -eq 0 ]; then
+    echo "Refusing to terminate root sessions." >&2
+    exit 1
+fi
+
+echo "Terminating all sessions for $target, including SSH and graphical sessions."
+exec loginctl terminate-user "$target_uid"

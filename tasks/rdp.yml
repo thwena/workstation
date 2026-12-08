@@ -1,11 +1,25 @@
 ---
-- name: Validate RDP listening ports
+- name: Validate XRDP listening port
   ansible.builtin.assert:
     that:
       - workstation_rdp_port | int > 0
       - workstation_rdp_port | int <= 65535
-      - not (workstation_desktop | default(false) | bool) or workstation_rdp_port | int != 3389
-    fail_msg: "XRDP requires a different port from KRdp (3389) when desktop mode is enabled."
+    fail_msg: "XRDP port must be between 1 and 65535."
+
+- name: Remove KRdp package
+  become: true
+  ansible.builtin.apt:
+    name: krdp
+    state: absent
+
+- name: Stop any remaining KRdp server process
+  become: true
+  ansible.builtin.command:
+    argv: [pkill, -TERM, -x, krdpserver]
+  register: workstation_krdp_stop
+  changed_when: workstation_krdp_stop.rc == 0
+  failed_when: workstation_krdp_stop.rc not in [0, 1]
+  when: not ansible_check_mode
 
 - name: Install xrdp and the Xorg backend
   become: true
@@ -21,6 +35,17 @@
     groups: ssl-cert
     append: true
   notify: Restart xrdp
+
+- name: Configure XRDP disconnected-session cleanup
+  become: true
+  ansible.builtin.replace:
+    path: /etc/xrdp/sesman.ini
+    regexp: '(?m)(^\[Sessions\][^\n]*\n(?:(?!\[)[^\n]*\n)*?^{{ item.option }}\s*=)[^\n]*'
+    replace: '\g<1>{{ item.value }}'
+  loop:
+    - {option: KillDisconnected, value: "{{ 'true' if workstation_rdp_kill_disconnected | bool else 'false' }}"}
+    - {option: DisconnectedTimeLimit, value: "{{ workstation_rdp_disconnected_time_limit }}"}
+  notify: Restart xrdp-sesman
 
 - name: Configure the user's RDP desktop session
   become: true
@@ -47,10 +72,3 @@
     enabled: true
     state: started
 
-- name: Apply XRDP port changes before configuring KRdp
-  ansible.builtin.meta: flush_handlers
-  when: workstation_desktop | bool
-
-- name: Configure KDE console sharing
-  ansible.builtin.include_tasks: krdp.yml
-  when: workstation_desktop | bool

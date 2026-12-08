@@ -4,3 +4,9 @@
   ansible.builtin.systemd:
     name: xrdp
     state: restarted
+
+- name: Restart xrdp-sesman
+  become: true
+  ansible.builtin.systemd:
+    name: xrdp-sesman
+    state: restarted

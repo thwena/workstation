@@ -3,11 +3,13 @@ workstation_user: "{{ ansible_user | default(ansible_facts.user_id) }}"
 workstation_config_dir: ""
 workstation_extra_packages: []
 workstation_desktop: false
-workstation_enable_rdp: false
-workstation_rdp_port: "{{ 3390 if workstation_desktop | bool else 3389 }}"
+workstation_enable_rdp: true
+workstation_rdp_port: 3389
+workstation_rdp_kill_disconnected: "{{ workstation_desktop | bool }}"
+workstation_rdp_disconnected_time_limit: "{{ 60 if workstation_desktop | bool else 0 }}"
 workstation_enable_rdp_client: false
-workstation_enable_l2tp: false
-workstation_enable_wireguard_tools: false
+workstation_enable_l2tp: true
+workstation_enable_wireguard_tools: true
 workstation_terminal_font: ""
 kde_panel_location: left
 kde_panel_browser_launcher: applications:firefox-esr.desktop

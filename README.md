@@ -15,22 +15,22 @@ sudo apt install ansible acl
 ansible-playbook -i localhost, -K workstation.yml
 ```
 
-Add `-e workstation_enable_rdp=true` to install and start xrdp for Plasma X11,
-or omit that option for the standard desktop. To install your optional assets,
+XRDP is installed by default for Plasma X11 remote login on TCP 3389. Set
+`-e workstation_enable_rdp=false` to skip it. To install your optional assets,
 see [examples/config](examples/config/) and pass
 `-e "workstation_config_dir=$HOME/workstation-profile"`. The source path is
 on the Ansible controller. Ghostty config is installed with the shared palette.
 Set `workstation_enable_ghostty=true` to install the same third-party Debian
 package used by the original workstation playbook.
 
-Plasma NetworkManager includes OpenVPN and native WireGuard support. Set
-`workstation_enable_l2tp=true` for L2TP/IPsec support or
-`workstation_enable_wireguard_tools=true` for the WireGuard CLI.
+Both profiles include OpenVPN, L2TP/IPsec, and WireGuard client tools.
+Set `workstation_enable_l2tp=false` or `workstation_enable_wireguard_tools=false`
+to skip the corresponding packages.
 Import VPN profiles locally after deployment.
 
-For a full desktop with the KRDC client, xrdp server, OpenVPN, L2TP/IPsec,
-and WireGuard command-line tools, use `-e workstation_desktop=true`.
-The desktop flag defaults to false. KRDC can also be enabled separately with
+Use `-e workstation_desktop=true` for the desktop profile, which adds KRDC
+and a 60-second XRDP disconnected-session timeout. The default VM profile
+retains disconnected sessions indefinitely. KRDC can also be enabled separately with
 `-e workstation_enable_rdp_client=true`.
 
 LocalSend is installed by default from its official Debian release on amd64
@@ -54,18 +54,14 @@ work account enrollment, and organization-specific software separately. Use
 
 ### Remote desktop
 
-With `workstation_desktop=true`, two RDP servers are installed:
+XRDP listens on TCP 3389 for both profiles. The previous KRdp server is removed.
+Log out of the local console before connecting via XRDP as the same user.
+Automatic console logout is not configured.
 
-- KRdp on TCP 3389 shares the existing Plasma Wayland console.
-- XRDP on TCP 3390 starts a separate Plasma X11 session when the console is logged out.
+### Manual session reset
 
-After deployment, sign in locally to Plasma Wayland, open System Settings →
-Remote Desktop, add an RDP username and password, enable autostart on login,
-and enable the server. KRdp stores its credentials in the user's wallet;
-this step is performed in the graphical session. Automatic console login
-is not enabled. KRdp cannot provide access before the local user signs in.
-
-For a VM with XRDP only, use `workstation_enable_rdp=true` and leave
-`workstation_desktop=false`; XRDP listens on TCP 3389. To test console
-sharing on a VM, use the desktop flag. Avoid starting an XRDP session while
-the same user has an open console session. Locking the screen does not log out.
+Run `sudo /opt/scripts/logout-all-sessions` over SSH to terminate all sessions
+of your SSH account, including the console, XRDP and SSH itself. An administrator
+can target another account by passing its username as the sole argument.
+This forcibly closes applications and can lose unsaved work. The script only
+runs when explicitly invoked.

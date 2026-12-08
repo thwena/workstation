@@ -41,8 +41,8 @@
   ansible.builtin.apt:
     name: >-
       {{ ['plasma-nm', 'network-manager-openvpn']
-         + (['network-manager-l2tp'] if (workstation_desktop | bool) or (workstation_enable_l2tp | bool) else [])
-         + (['wireguard-tools'] if (workstation_desktop | bool) or (workstation_enable_wireguard_tools | bool) else []) }}
+         + (['network-manager-l2tp'] if workstation_enable_l2tp | bool else [])
+         + (['wireguard-tools'] if workstation_enable_wireguard_tools | bool else []) }}
     state: present
 
 - name: Set Vim as the default editor
@@ -172,3 +172,21 @@
 
 - name: Configure Midnight Commander
   ansible.builtin.import_tasks: mc.yml
+
+- name: Create workstation scripts directory
+  become: true
+  ansible.builtin.file:
+    path: /opt/scripts
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install manual session logout script
+  become: true
+  ansible.builtin.copy:
+    src: logout-all-sessions
+    dest: /opt/scripts/logout-all-sessions
+    owner: root
+    group: root
+    mode: "0755"
