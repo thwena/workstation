@@ -156,3 +156,9 @@
   when:
     - workstation_enable_ghostty | bool
     - not ansible_check_mode
+
+- name: Install LocalSend
+  ansible.builtin.include_tasks: localsend.yml
+  when:
+    - workstation_enable_localsend | bool
+    - not ansible_check_mode

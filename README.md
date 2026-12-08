@@ -28,6 +28,9 @@ Plasma NetworkManager includes OpenVPN and native WireGuard support. Set
 `workstation_enable_wireguard_tools=true` for the WireGuard CLI.
 Import VPN profiles locally after deployment.
 
+LocalSend is installed by default from its official Debian release on amd64
+and arm64. Set `workstation_enable_localsend=false` to skip it.
+
 ## Homelab controller
 
 Add this repo as a Git role in your current Ansible role requirements, pin its

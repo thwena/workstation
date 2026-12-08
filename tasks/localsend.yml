@@ -1,0 +1,19 @@
+---
+- name: Verify LocalSend has a supported architecture
+  ansible.builtin.assert:
+    that: ansible_facts.architecture in workstation_localsend_assets
+    fail_msg: "LocalSend packages are available for x86_64 and aarch64."
+
+- name: Download the official LocalSend Debian package
+  become: true
+  ansible.builtin.get_url:
+    url: "https://github.com/localsend/localsend/releases/download/v{{ workstation_localsend_version }}/LocalSend-{{ workstation_localsend_version }}-linux-{{ workstation_localsend_assets[ansible_facts.architecture].suffix }}.deb"
+    checksum: "{{ workstation_localsend_assets[ansible_facts.architecture].checksum }}"
+    dest: "/var/cache/localsend-{{ workstation_localsend_version }}-{{ ansible_facts.architecture }}.deb"
+    mode: "0644"
+
+- name: Install LocalSend
+  become: true
+  ansible.builtin.apt:
+    deb: "/var/cache/localsend-{{ workstation_localsend_version }}-{{ ansible_facts.architecture }}.deb"
+    state: present

@@ -70,3 +70,14 @@ applications_ghostty_release_api_url: >-
 applications_ghostty_architectures:
   aarch64: arm64
   x86_64: amd64
+
+# LocalSend desktop file sharing
+workstation_enable_localsend: true
+workstation_localsend_version: "1.19.0"
+workstation_localsend_assets:
+  x86_64:
+    suffix: x86-64
+    checksum: "sha256:f2cc2d1f8a2542799576e4c1cc61ed1f35c6a7dba2f375870e8500eab6fbfe66"
+  aarch64:
+    suffix: arm-64
+    checksum: "sha256:8a54f1dc0f70ef4d9fa3037a29e8713d5580c461675fae9a5ba59b39010513c3"
