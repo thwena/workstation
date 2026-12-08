@@ -1,0 +1,19 @@
+---
+- name: Install KDE remote desktop server
+  become: true
+  ansible.builtin.apt:
+    name: krdp
+    state: present
+
+- name: Set KRdp to the console sharing port
+  become: true
+  become_user: "{{ workstation_user }}"
+  ansible.builtin.shell: |
+    config={{ (workstation_home ~ '/.config/krdpserverrc') | quote }}
+    current=$(kreadconfig6 --file "$config" --group General --key ListenPort --default 3389)
+    if [ "$current" != 3389 ]; then
+      kwriteconfig6 --file "$config" --group General --key ListenPort 3389 && echo changed
+    fi
+  register: workstation_krdp_port
+  changed_when: workstation_krdp_port.stdout == 'changed'
+  when: not ansible_check_mode

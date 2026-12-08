@@ -1,4 +1,12 @@
 ---
+- name: Validate RDP listening ports
+  ansible.builtin.assert:
+    that:
+      - workstation_rdp_port | int > 0
+      - workstation_rdp_port | int <= 65535
+      - not (workstation_desktop | default(false) | bool) or workstation_rdp_port | int != 3389
+    fail_msg: "XRDP requires a different port from KRdp (3389) when desktop mode is enabled."
+
 - name: Install xrdp and the Xorg backend
   become: true
   ansible.builtin.apt:
@@ -24,9 +32,25 @@
     owner: "{{ workstation_user }}"
     mode: "0755"
 
+- name: Configure XRDP listening port
+  become: true
+  ansible.builtin.replace:
+    path: /etc/xrdp/xrdp.ini
+    regexp: '(?m)(^\[Globals\][^\n]*\n(?:(?!\[)[^\n]*\n)*?^port\s*=)[^\n]*'
+    replace: '\g<1>{{ workstation_rdp_port }}'
+  notify: Restart xrdp
+
 - name: Enable and start xrdp
   become: true
   ansible.builtin.systemd:
     name: xrdp
     enabled: true
     state: started
+
+- name: Apply XRDP port changes before configuring KRdp
+  ansible.builtin.meta: flush_handlers
+  when: workstation_desktop | bool
+
+- name: Configure KDE console sharing
+  ansible.builtin.include_tasks: krdp.yml
+  when: workstation_desktop | bool

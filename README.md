@@ -51,3 +51,21 @@ Keep the home profile in the private homelab checkout and point
 The role manages desktop configuration only. Manage SSH credentials, Git identity,
 work account enrollment, and organization-specific software separately. Use
 `workstation_extra_packages` for additional Debian packages.
+
+### Remote desktop
+
+With `workstation_desktop=true`, two RDP servers are installed:
+
+- KRdp on TCP 3389 shares the existing Plasma Wayland console.
+- XRDP on TCP 3390 starts a separate Plasma X11 session when the console is logged out.
+
+After deployment, sign in locally to Plasma Wayland, open System Settings →
+Remote Desktop, add an RDP username and password, enable autostart on login,
+and enable the server. KRdp stores its credentials in the user's wallet;
+this step is performed in the graphical session. Automatic console login
+is not enabled. KRdp cannot provide access before the local user signs in.
+
+For a VM with XRDP only, use `workstation_enable_rdp=true` and leave
+`workstation_desktop=false`; XRDP listens on TCP 3389. To test console
+sharing on a VM, use the desktop flag. Avoid starting an XRDP session while
+the same user has an open console session. Locking the screen does not log out.
