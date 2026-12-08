@@ -28,6 +28,11 @@ Plasma NetworkManager includes OpenVPN and native WireGuard support. Set
 `workstation_enable_wireguard_tools=true` for the WireGuard CLI.
 Import VPN profiles locally after deployment.
 
+For a full desktop with the KRDC client, xrdp server, OpenVPN, L2TP/IPsec,
+and WireGuard command-line tools, use `-e workstation_desktop=true`.
+The desktop flag defaults to false. KRDC can also be enabled separately with
+`-e workstation_enable_rdp_client=true`.
+
 LocalSend is installed by default from its official Debian release on amd64
 and arm64. Set `workstation_enable_localsend=false` to skip it.
 

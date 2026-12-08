@@ -2,7 +2,9 @@
 workstation_user: "{{ ansible_user | default(ansible_facts.user_id) }}"
 workstation_config_dir: ""
 workstation_extra_packages: []
+workstation_desktop: false
 workstation_enable_rdp: false
+workstation_enable_rdp_client: false
 workstation_enable_l2tp: false
 workstation_enable_wireguard_tools: false
 workstation_terminal_font: ""
