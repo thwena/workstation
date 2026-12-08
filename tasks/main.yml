@@ -162,3 +162,6 @@
   when:
     - workstation_enable_localsend | bool
     - not ansible_check_mode
+
+- name: Configure Midnight Commander
+  ansible.builtin.import_tasks: mc.yml
