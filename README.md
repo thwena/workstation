@@ -54,7 +54,7 @@ work account enrollment, and organization-specific software separately. Use
 
 ### Remote desktop
 
-XRDP listens on TCP 3389 for both profiles. The previous KRdp server is removed.
+XRDP listens on TCP 3389 for both profiles.
 Log out of the local console before connecting via XRDP as the same user.
 Automatic console logout is not configured.
 
