@@ -6,21 +6,6 @@
       - workstation_rdp_port | int <= 65535
     fail_msg: "XRDP port must be between 1 and 65535."
 
-- name: Remove KRdp package
-  become: true
-  ansible.builtin.apt:
-    name: krdp
-    state: absent
-
-- name: Stop any remaining KRdp server process
-  become: true
-  ansible.builtin.command:
-    argv: [pkill, -TERM, -x, krdpserver]
-  register: workstation_krdp_stop
-  changed_when: workstation_krdp_stop.rc == 0
-  failed_when: workstation_krdp_stop.rc not in [0, 1]
-  when: not ansible_check_mode
-
 - name: Install xrdp and the Xorg backend
   become: true
   ansible.builtin.apt:
